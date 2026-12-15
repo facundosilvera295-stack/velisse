@@ -56,7 +56,6 @@ export default function Shop({
   offline?: boolean;
 }) {
   const collectionTrack = useRef<HTMLDivElement>(null);
-  const [collectionScroll, setCollectionScroll] = state(0);
   const [slide, S] = state(0),
     [top, T] = state(true),
     [panel, P] = state(start ? "Ficha" : ""),
@@ -377,32 +376,14 @@ export default function Shop({
   );
   return (
     <>
-      <header className={top ? "" : "solid"}>
+      <header className={top ? "hero-top" : "solid scrolled"}>
         <nav>
-          <div className="row">
-            <button aria-label="Menú" onClick={() => open("Menú")}>
-              <Menu />
-            </button>
-            <button className="wide" onClick={() => go("shop")}>
-              Tienda
-            </button>
-            <button className="wide" onClick={() => go("looks")}>
-              Colecciones
-            </button>
-          </div>
           <button className="logo" onClick={() => go("home")}>
             {s.Logo ? <img src={s.Logo} alt={s.Marca} /> : s.Marca}
           </button>
-          <div className="row">
+          <div className="nav-actions row">
             <button aria-label="Buscar" onClick={() => open("Buscar")}>
               <Search />
-            </button>
-            <button
-              className="wide"
-              aria-label="Favoritos"
-              onClick={() => open("Favoritos")}
-            >
-              <Heart fill={fav.length ? "currentColor" : "none"} />
             </button>
             <button
               className="row"
@@ -417,24 +398,15 @@ export default function Shop({
       <main id="home">
         <div className="hero">
           <div className="back">
-            {covers[slide] &&
-              (covers[slide].endsWith(".mp4") ? (
-                <video
-                  key={covers[slide]}
-                  src={covers[slide]}
-                  muted
-                  loop
-                  autoPlay={!reduced}
-                  playsInline
-                />
-              ) : (
-                <img
-                  alt=""
-                  key={covers[slide]}
-                  src={covers[slide]}
-                  fetchPriority="high"
-                />
-              ))}
+            <video
+              key="hero-video"
+              className="hero-video"
+              src="https://videos.pexels.com/video-files/9510022/9510022-uhd_2732_1440_25fps.mp4"
+              muted
+              loop
+              autoPlay={!reduced}
+              playsInline
+            />
           </div>
           <div className="copy" key={slide}>
             <small>
@@ -467,37 +439,12 @@ export default function Shop({
                 )
               }
             >
-              Descubrir colección <ArrowRight />
+              Explorar colección <ArrowRight />
             </button>
           </div>
-          <div className="controls row">
-            <div className="row">
-              <button
-                aria-label="Anterior"
-                onClick={() => S((slide + covers.length - 1) % covers.length)}
-              >
-                <ArrowLeft />
-              </button>
-              <button
-                aria-label="Siguiente"
-                onClick={() => S((slide + 1) % covers.length)}
-              >
-                <ArrowRight />
-              </button>
-              <span>0{slide + 1}</span>
-              <button
-                className="bar"
-                aria-label={paused ? "Reproducir" : "Pausar"}
-                onClick={() => Pause(!paused)}
-              >
-                <i
-                  style={{ width: (100 * (slide + 1)) / covers.length + "%" }}
-                />
-              </button>
-              0{covers.length}
-            </div>
-            <button className="row" onClick={() => go("shop")}>
-              Explorar <ArrowDown />
+          <div className="controls">
+            <button className="hero-scroll-hint row" onClick={() => go("shop")}>
+              <span className="scroll-arrow"><ArrowDown /></span> Desplazate para explorar
             </button>
           </div>
         </div>
@@ -505,58 +452,50 @@ export default function Shop({
           <h2 id="collections-title" data-reveal>
             Colecciones
           </h2>
-          <div
-            className="looks"
-            id="collection-track"
-            ref={collectionTrack}
-            onScroll={(event) => {
-              const track = event.currentTarget;
-              const distance = track.scrollWidth - track.clientWidth;
-              setCollectionScroll(
-                distance ? (100 * track.scrollLeft) / distance : 0,
-              );
-            }}
-          >
-            {collections.map((c, collectionIndex) => (
-              <button key={c} onClick={() => go("shop", { col: c })}>
-                <img
-                  alt=""
-                  loading="lazy"
-                  src={
-                    live && !items.find((p) => p.collection === c)?.demo
-                      ? items
-                          .find((p) => p.collection === c)!
-                          .variants[0].photo.split(",")[0]
-                      : "/coleccion-" + (collectionIndex + 1) + ".webp"
-                  }
-                />
-                <em>
-                  {c} <span aria-hidden="true">↗</span>
-                </em>
-              </button>
-            ))}
+          <div className="looks-marquee-wrapper">
+            <div
+              className="looks"
+              id="collection-track"
+              ref={collectionTrack}
+            >
+              {collections.map((c, collectionIndex) => (
+                <button key={c} onClick={() => go("shop", { col: c })}>
+                  <img
+                    alt=""
+                    loading="lazy"
+                    src={
+                      live && !items.find((p) => p.collection === c)?.demo
+                        ? items
+                            .find((p) => p.collection === c)!
+                            .variants[0].photo.split(",")[0]
+                        : "/coleccion-" + (collectionIndex + 1) + ".webp"
+                    }
+                  />
+                  <em>
+                    {c} <span aria-hidden="true">↗</span>
+                  </em>
+                </button>
+              ))}
+              {collections.map((c, collectionIndex) => (
+                <button key={"dup-" + c} aria-hidden="true" tabIndex={-1} onClick={() => go("shop", { col: c })}>
+                  <img
+                    alt=""
+                    loading="lazy"
+                    src={
+                      live && !items.find((p) => p.collection === c)?.demo
+                        ? items
+                            .find((p) => p.collection === c)!
+                            .variants[0].photo.split(",")[0]
+                        : "/coleccion-" + (collectionIndex + 1) + ".webp"
+                    }
+                  />
+                  <em>
+                    {c} <span aria-hidden="true">↗</span>
+                  </em>
+                </button>
+              ))}
+            </div>
           </div>
-          {collections.length > 1 && (
-            <input
-              className="collection-scroll"
-              type="range"
-              min={0}
-              max={100}
-              step={1}
-              value={collectionScroll}
-              aria-label="Desplazar colecciones"
-              aria-controls="collection-track"
-              onChange={(event) => {
-                const track = collectionTrack.current;
-                if (track) {
-                  const progress = Number(event.currentTarget.value);
-                  setCollectionScroll(progress);
-                  track.scrollLeft =
-                    (progress / 100) * (track.scrollWidth - track.clientWidth);
-                }
-              }}
-            />
-          )}
           <div className="editorial-strip" aria-hidden="true">
             {[1, 3, 5].map((firstPhoto) => (
               <div className="editorial-window" key={firstPhoto}>

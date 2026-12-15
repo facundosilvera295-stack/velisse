@@ -1,13 +1,15 @@
-import { load } from "../../server";
-import Shop from "../../shop";
+import { load } from "../../../server";
 import { notFound } from "next/navigation";
+import ProductDetail from "./detail";
+
 type Props = { params: Promise<{ id: string }> };
+
 export async function generateMetadata({ params }: Props) {
   const { id } = await params,
     p = (await load()).items.find((x) => x.id === id);
   return p
     ? {
-        title: p.name,
+        title: p.name + " · VÉLISSE",
         description: p.description,
         openGraph: {
           images: [
@@ -20,6 +22,7 @@ export async function generateMetadata({ params }: Props) {
       }
     : {};
 }
+
 export default async function Page({ params }: Props) {
   const { id } = await params,
     data = await load(),
@@ -36,11 +39,15 @@ export default async function Page({ params }: Props) {
             name: p.name,
             description: p.description,
             image: p.variants[0].photo.split(",")[0],
-            offers: { "@type": "Offer", priceCurrency: "PYG", price: p.price },
+            offers: {
+              "@type": "Offer",
+              priceCurrency: "PYG",
+              price: p.price,
+            },
           }).replaceAll("<", "\\u003c"),
         }}
       />
-      <Shop {...data} start={id} />
+      <ProductDetail productId={id} />
     </>
   );
 }
