@@ -1,7 +1,5 @@
 "use client";
 import { useState as state, useEffect, useRef } from "react";
-import { motion, useReducedMotion } from "motion/react";
-import { gsap } from "gsap";
 import Image from "next/image";
 import {
   ArrowLeft,
@@ -78,8 +76,15 @@ export default function Shop({
     [receipt, U] = state(""),
     [busy, W] = state(false),
     [paused, Pause] = state(false);
-  const reduced = useReducedMotion(),
-    covers = s.Portadas.split(",").filter(Boolean),
+  const [reduced, setReduced] = state(false);
+  useEffect(() => {
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReduced(preference.matches);
+    update();
+    preference.addEventListener("change", update);
+    return () => preference.removeEventListener("change", update);
+  }, []);
+  const covers = s.Portadas.split(",").filter(Boolean),
     p = items.find((x) => x.id === pid) || items[0],
     v =
       p?.variants.find((x) => x.id === vi) ||
@@ -142,23 +147,48 @@ export default function Shop({
       }
     } catch {}
     const timer = setTimeout(() => I(false), 2400);
-    const scroll = () => {
-      T(scrollY < 35);
-      if (!reduced && scrollY < innerHeight)
-        gsap.set(".back", { y: scrollY * 0.18 });
-    };
-    scroll();
-    window.addEventListener("scroll", scroll);
+    const updateHeader = () => T(window.scrollY < 35);
+    updateHeader();
+    window.addEventListener("scroll", updateHeader, { passive: true });
     return () => {
       clearTimeout(timer);
-      window.removeEventListener("scroll", scroll);
+      window.removeEventListener("scroll", updateHeader);
     };
-  }, [reduced]);
+  }, []);
   useEffect(() => {
-    if (paused || reduced || panel) return;
+    if (reduced || !("IntersectionObserver" in window)) return;
+    const reveal = new IntersectionObserver(
+      (entries) => {
+        for (const { target, isIntersecting } of entries) {
+          if (isIntersecting) {
+            target.classList.add("velisse-revealed");
+            reveal.unobserve(target);
+          }
+        }
+      },
+      { threshold: 0.12 },
+    );
+    const visibility = new IntersectionObserver((entries) => {
+      for (const { target, isIntersecting } of entries) {
+        target.classList.toggle("velisse-in-view", isIntersecting);
+      }
+    });
+    document.querySelectorAll("[data-reveal]").forEach((node) => {
+      if (!node.classList.contains("velisse-revealed")) reveal.observe(node);
+    });
+    document
+      .querySelectorAll(".hero, .editorial-strip")
+      .forEach((node) => visibility.observe(node));
+    return () => {
+      reveal.disconnect();
+      visibility.disconnect();
+    };
+  }, [reduced, f.cat, f.col]);
+  useEffect(() => {
+    if (paused || reduced || panel || covers.length < 2) return;
     const timer = setInterval(() => S((i) => (i + 1) % covers.length), 9000);
     return () => clearInterval(timer);
-  }, [paused, reduced, panel, slide]);
+  }, [paused, reduced, panel, slide, covers.length]);
   useEffect(() => {
     document.body.style.overflow = panel ? "hidden" : "";
     const key = (e: KeyboardEvent) => {
@@ -194,12 +224,7 @@ export default function Shop({
             x.variants[0].photo,
           );
           return (
-            <motion.article
-              key={x.id}
-              initial={reduced ? false : { opacity: 0, y: 18 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-            >
+            <article key={x.id}>
               <button className="photo" onClick={() => view(x)}>
                 <Image
                   src={primaryPhoto}
@@ -226,7 +251,7 @@ export default function Shop({
                 {money(x.price)}{" "}
                 {x.previous > x.price && <del>{money(x.previous)}</del>}
               </p>
-            </motion.article>
+            </article>
           );
         })}
       </div>
@@ -404,27 +429,24 @@ export default function Shop({
       <main id="home">
         <div className="hero">
           <div className="back">
-            {covers.map((src, i) =>
-              src.endsWith(".mp4") ? (
+            {covers[slide] &&
+              (covers[slide].endsWith(".mp4") ? (
                 <video
-                  key={i}
-                  src={src}
+                  key={covers[slide]}
+                  src={covers[slide]}
                   muted
                   loop
                   autoPlay={!reduced}
                   playsInline
-                  style={{ opacity: i === slide ? 1 : 0 }}
                 />
               ) : (
                 <img
                   alt=""
-                  key={i}
-                  src={src}
-                  fetchPriority={i ? "low" : "high"}
-                  style={{ opacity: i === slide ? 1 : 0 }}
+                  key={covers[slide]}
+                  src={covers[slide]}
+                  fetchPriority="high"
                 />
-              ),
-            )}
+              ))}
           </div>
           <div className="copy" key={slide + String(intro)}>
             <small>
@@ -492,17 +514,9 @@ export default function Shop({
           </div>
         </div>
         <section id="looks" aria-labelledby="collections-title">
-          <motion.h2
-            id="collections-title"
-            initial={
-              reduced ? false : { opacity: 0, x: -18, filter: "blur(4px)" }
-            }
-            whileInView={{ opacity: 1, x: 0, filter: "blur(0px)" }}
-            viewport={{ once: true, amount: 0.5 }}
-            transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
-          >
+          <h2 id="collections-title" data-reveal>
             Colecciones
-          </motion.h2>
+          </h2>
           <div
             className="looks"
             id="collection-track"
@@ -575,17 +589,14 @@ export default function Shop({
         <section id="shop">
           <small>{s.Marca} / Boutique</small>
           <div className="row spread">
-            <motion.h2
+            <h2
               id="catalog-title"
               tabIndex={-1}
               key={f.col || f.cat || "nuevos-ingresos"}
-              initial={reduced ? false : { opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.5 }}
-              transition={{ duration: 0.65, ease: "easeOut" }}
+              data-reveal
             >
               {f.col || f.cat || "Nuevos ingresos"}
-            </motion.h2>
+            </h2>
             <button
               className="row shop-filter"
               data-filtered={filterCount > 0}
@@ -683,20 +694,18 @@ export default function Shop({
             aria-label="Cerrar ventana"
             onClick={() => open()}
           />
-          <motion.aside
-            initial={{ x: reduced ? 0 : "100%" }}
-            animate={{ x: 0 }}
-            transition={{ duration: 0.35 }}
+          <aside
             role="dialog"
             aria-modal="true"
             className={
-              panel === "Ficha"
+              "shop-drawer " +
+              (panel === "Ficha"
                 ? "detail"
                 : panel === "Buscar"
                   ? "shop-filter-panel"
                   : panel === "Bolsa"
                     ? "shop-bag-panel"
-                    : ""
+                    : "")
             }
             data-filtered={panel === "Buscar" && filterCount > 0}
           >
@@ -1075,7 +1084,7 @@ export default function Shop({
               </>
             )}
             {error && <p role="alert">{error}</p>}
-          </motion.aside>
+          </aside>
         </>
       )}
     </>

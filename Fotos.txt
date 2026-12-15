@@ -26,3 +26,4 @@ falda-veraine.webp — Sonnie Hiles, Unsplash — https://unsplash.com/photos/pU
 conjunto-siena.webp — Imagen generada para la demostración de VÉLISSE
 pieza-01.webp a pieza-35.webp, siena-sastreria.webp, portada-1.webp a portada-3.webp y coleccion-1.webp a coleccion-3.webp — Imágenes generadas para la demostración de VÉLISSE
 vestido-flora.webp, falda-emma.webp y editorial-1.webp a editorial-6.webp — Imágenes generadas para la demostración de VÉLISSE
+velisse-logo.webp — Logotipo original generado para VÉLISSE.

@@ -1,6 +1,6 @@
 export const defaults = {
   Marca: "VÉLISSE",
-  Logo: "",
+  Logo: "/velisse-logo.webp",
   Título: "La elegancia|de ser vos.",
   Portadas: "/portada-1.webp,/portada-2.webp,/portada-3.webp",
   Colecciones: "Esenciales,En la ciudad,Atardecer",
