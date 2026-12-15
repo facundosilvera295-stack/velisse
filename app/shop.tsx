@@ -57,7 +57,6 @@ export default function Shop({
   const [collectionScroll, setCollectionScroll] = state(0);
   const [slide, S] = state(0),
     [top, T] = state(true),
-    [intro, I] = state(false),
     [panel, P] = state(start ? "Ficha" : ""),
     [pid, D] = state(start),
     [vi, VV] = state(""),
@@ -136,22 +135,10 @@ export default function Shop({
     return true;
   }
   useEffect(() => {
-    try {
-      if (
-        !start &&
-        !sessionStorage.velIntro &&
-        !matchMedia("(prefers-reduced-motion: reduce)").matches
-      ) {
-        I(true);
-        sessionStorage.velIntro = 1;
-      }
-    } catch {}
-    const timer = setTimeout(() => I(false), 2400);
     const updateHeader = () => T(window.scrollY < 35);
     updateHeader();
     window.addEventListener("scroll", updateHeader, { passive: true });
     return () => {
-      clearTimeout(timer);
       window.removeEventListener("scroll", updateHeader);
     };
   }, []);
@@ -384,11 +371,6 @@ export default function Shop({
   );
   return (
     <>
-      {intro && (
-        <div className="intro">
-          <b>{s.Marca}</b>
-        </div>
-      )}
       <header className={top ? "" : "solid"}>
         <nav>
           <div className="row">
@@ -448,7 +430,7 @@ export default function Shop({
                 />
               ))}
           </div>
-          <div className="copy" key={slide + String(intro)}>
+          <div className="copy" key={slide}>
             <small>
               <i />{" "}
               {slide ? s.Colecciones.split(",")[slide] : "Nueva colección"}

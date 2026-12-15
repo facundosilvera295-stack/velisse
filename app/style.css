@@ -238,9 +238,17 @@ h1 em {
   z-index: 50;
   background: #171512;
   color: white;
-  display: grid;
+  display: none;
   place-items: center;
+}
+html[data-velisse-intro="playing"] .intro {
+  display: grid;
   animation: curtain 0.75s 1.6s both;
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-velisse-intro="playing"] .intro {
+    display: none;
+  }
 }
 .intro b {
   position: static;
@@ -253,7 +261,10 @@ h1 em {
   animation: grow 1.4s both;
 }
 @keyframes letters {
-  0%,
+  0% {
+    opacity: 0.65;
+    letter-spacing: 0.25em;
+  }
   100% {
     opacity: 0;
     letter-spacing: 0.32em;
@@ -277,6 +288,7 @@ h1 em {
   }
   to {
     clip-path: inset(0 50%);
+    visibility: hidden;
   }
 }
 @keyframes up {

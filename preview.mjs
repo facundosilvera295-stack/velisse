@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { introScript } from "./app/intro.mjs";
 import { build } from "esbuild";
 import { execSync } from "node:child_process";
 execSync(
@@ -47,11 +48,13 @@ const imgs = Object.fromEntries(
 );
 fs.writeFileSync(
   "../Velisse.html",
-  '<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>VÉLISSE</title><style>' +
+  '<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>VÉLISSE</title><script>' +
+    introScript(true) +
+    "</script><style>" +
     fs.readFileSync("/tmp/vel.css") +
-    '</style><div id="root"></div><script>const images=' +
+    '</style><body><div class="intro" aria-hidden="true"><b>VÉLISSE</b></div><div id="root"></div><script>const images=' +
     JSON.stringify(imgs) +
     ';const set=Element.prototype.setAttribute;Element.prototype.setAttribute=function(k,v){return set.call(this,k,k==="src"&&images[v]||v)};const prop=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,"src");Object.defineProperty(HTMLImageElement.prototype,"src",{...prop,set(v){prop.set.call(this,images[v]||v)}});' +
     script.replaceAll("</script", "<\\/script") +
-    "</script></html>",
+    "</script></body></html>",
 );
