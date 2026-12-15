@@ -44,12 +44,14 @@ export default function Shop({
   items,
   settings: s,
   live,
+  ordersAvailable = false,
   start = "",
   offline = false,
 }: {
   items: Product[];
   settings: typeof defaults;
   live: boolean;
+  ordersAvailable?: boolean;
   start?: string;
   offline?: boolean;
 }) {
@@ -197,7 +199,11 @@ export default function Shop({
     );
   }
   function productPhotos(product: Product, photo: string) {
-    if (!live && product.id === "siena" && f.cat === "Sastrería") {
+    if (
+      (!live || product.demo) &&
+      product.id === "siena" &&
+      f.cat === "Sastrería"
+    ) {
       return ["/siena-sastreria.webp"];
     }
     return photo.split(",");
@@ -517,7 +523,7 @@ export default function Shop({
                   alt=""
                   loading="lazy"
                   src={
-                    live
+                    live && !items.find((p) => p.collection === c)?.demo
                       ? items
                           .find((p) => p.collection === c)!
                           .variants[0].photo.split(",")[0]
@@ -989,7 +995,13 @@ export default function Shop({
                   Tu bolsa está vacía · Explorar tienda
                 </button>
               ))}
-            {panel === "Pedido" && (
+            {panel === "Pedido" && live && !ordersAvailable && (
+              <div className="checkout-card">
+                <p>Los pedidos en línea todavía no están habilitados.</p>
+                <button onClick={() => open("Bolsa")}>Volver a la bolsa</button>
+              </div>
+            )}
+            {panel === "Pedido" && (!live || ordersAvailable) && (
               <form className="checkout-card" onSubmit={submit}>
                 <h3>{money(total)}</h3>
                 {!live && "Simulación · Usá datos ficticios."}

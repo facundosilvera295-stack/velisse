@@ -129,7 +129,7 @@ pieza-35|Blusa Violeta|Salvia|Blusas|Satén|Blusa satinada verde salvia con lazo
         ),
       };
     });
-export type Product = (typeof demo)[number];
+export type Product = (typeof demo)[number] & { demo?: boolean };
 export const money = (n: number) =>
   "Gs. " + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 export const states = [

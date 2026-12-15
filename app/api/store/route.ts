@@ -1,4 +1,4 @@
-import { db, load } from "../../server";
+import { db, load, ordersEnabled } from "../../server";
 import { createClient } from "@supabase/supabase-js";
 import { createHash } from "node:crypto";
 export async function POST(req: Request) {
@@ -33,15 +33,22 @@ export async function POST(req: Request) {
       ).rowCount
     )
       return fail("Sin permisos", 403);
-    if (action === "list")
+    if (action === "list") {
+      const store = await load(true);
       return Response.json({
-        ...(await load(true)),
-        orders: (
-          await db.query(
-            `select o.*,c.details,(select json_agg(json_build_array(i.name,v.size,v.color,i.qty,i.price)) from velisse.order_items i join velisse.product_variants v on v.id=i.variant where booking=o.id) lines from velisse.orders o join velisse.customers c on c.id=o.customer order by created desc`,
-          )
-        ).rows,
+        ...store,
+        orders: store.ordersAvailable
+          ? (
+              await db.query(
+                `select o.*,c.details,(select json_agg(json_build_array(i.name,v.size,v.color,i.qty,i.price)) from velisse.order_items i join velisse.product_variants v on v.id=i.variant where booking=o.id) lines from velisse.orders o join velisse.customers c on c.id=o.customer order by created desc`,
+              )
+            ).rows
+          : [],
       });
+    }
+  }
+  if (["order", "status"].includes(action) && !(await ordersEnabled())) {
+    return fail("Los pedidos todavía no están habilitados.", 503);
   }
   const client = await db.connect(),
     q = (sql: string, params: any[] = []) => client.query(sql, params);

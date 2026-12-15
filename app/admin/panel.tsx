@@ -38,6 +38,7 @@ export type AdminOrder = {
 export type AdminData = {
   items: Product[];
   orders: AdminOrder[];
+  ordersAvailable: boolean;
   settings: typeof defaults;
 };
 export type AdminAction =
@@ -179,25 +180,30 @@ export default function AdminPanel({ configured }: { configured: boolean }) {
           <h3>VÉLISSE</h3>
           <small>Administración</small>
         </div>
-        {adminTabs.map(({ name: t, icon: Icon }) => (
-          <button
-            key={t}
-            aria-current={tab === t ? "page" : undefined}
-            onClick={() => {
-              P(undefined);
-              T(t);
-              M("");
-              if (tab !== t) {
-                setCategory("");
-                setPage(0);
-                S("");
-              }
-            }}
-          >
-            <Icon aria-hidden="true" />
-            {t}
-          </button>
-        ))}
+        {adminTabs
+          .filter(
+            ({ name }) =>
+              data.ordersAvailable || !["Pedidos", "Clientes"].includes(name),
+          )
+          .map(({ name: t, icon: Icon }) => (
+            <button
+              key={t}
+              aria-current={tab === t ? "page" : undefined}
+              onClick={() => {
+                P(undefined);
+                T(t);
+                M("");
+                if (tab !== t) {
+                  setCategory("");
+                  setPage(0);
+                  S("");
+                }
+              }}
+            >
+              <Icon aria-hidden="true" />
+              {t}
+            </button>
+          ))}
         <button
           onClick={async () => {
             set(undefined);
@@ -221,19 +227,31 @@ export default function AdminPanel({ configured }: { configured: boolean }) {
                 <small>Productos</small>
                 <strong>{items.length}</strong>
               </div>
-              <div>
-                <small>Pedidos pendientes</small>
-                <strong>
-                  {orders.filter((o) => o.status === "Pendiente").length}
-                </strong>
-              </div>
-              <div>
-                <small>Total confirmado</small>
-                <strong>
-                  {money(confirmed.reduce((n, o) => n + Number(o.total), 0))}
-                </strong>
-              </div>
+              {data.ordersAvailable && (
+                <>
+                  <div>
+                    <small>Pedidos pendientes</small>
+                    <strong>
+                      {orders.filter((o) => o.status === "Pendiente").length}
+                    </strong>
+                  </div>
+                  <div>
+                    <small>Total confirmado</small>
+                    <strong>
+                      {money(
+                        confirmed.reduce((n, o) => n + Number(o.total), 0),
+                      )}
+                    </strong>
+                  </div>
+                </>
+              )}
             </div>
+            {!data.ordersAvailable && (
+              <p>
+                El catálogo y el inventario están habilitados. Pedidos y
+                clientes requieren una conexión adicional.
+              </p>
+            )}
             <details>
               <summary>
                 Variantes con stock bajo o agotado ({low.length})
