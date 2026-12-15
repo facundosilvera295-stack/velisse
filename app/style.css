@@ -380,7 +380,7 @@ h3 {
 }
 .active,
 .more {
-  border-bottom: 1px solid;
+  font-weight: 600;
 }
 .gridcards {
   display: grid;
@@ -710,8 +710,16 @@ pre {
 }
 summary,
 a {
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  text-decoration: none;
+  transition: opacity 0.3s ease, color 0.3s ease;
+}
+a:hover {
+  opacity: 0.75;
+}
+a:focus-visible {
+  outline: 1px solid currentColor;
+  outline-offset: 3px;
+  border-radius: 2px;
 }
 [role="alert"] {
   position: sticky;
@@ -1768,8 +1776,6 @@ footer h2 { display: none; }
 .footer-col a:hover {
   color: #fff;
   opacity: 1;
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 .footer-social {
   display: flex !important;
