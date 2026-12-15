@@ -1,7 +1,30 @@
 import { Pool } from "pg";
+import { rootCertificates } from "node:tls";
+import { supabaseRoot } from "./supabase-ca";
 import { defaults, demo, Product } from "./data";
+function databaseConfig(connectionString?: string) {
+  if (!connectionString) return {};
+  const url = new URL(connectionString);
+  if (
+    url.hostname.endsWith(".supabase.com") ||
+    url.hostname.endsWith(".supabase.co")
+  ) {
+    // node-postgres lets connection-string TLS parameters override the explicit ssl object.
+    for (const option of ["sslmode", "sslcert", "sslkey", "sslrootcert"])
+      url.searchParams.delete(option);
+    return {
+      connectionString: url.toString(),
+      ssl: {
+        ca: [...rootCertificates, supabaseRoot],
+        rejectUnauthorized: true,
+      },
+    };
+  }
+  return { connectionString };
+}
+
 export const db = new Pool({
-  connectionString: process.env.DATABASE_URL,
+  ...databaseConfig(process.env.DATABASE_URL),
   max: 3,
   connectionTimeoutMillis: 6000,
 });
@@ -18,14 +41,26 @@ export async function ordersEnabled() {
   return rows[0]?.enabled === true;
 }
 
+const sampleCatalog = {
+  items: demo,
+  settings: defaults,
+  live: false,
+  ordersAvailable: false,
+};
+
 export async function load(admin = false) {
-  if (!process.env.DATABASE_URL)
-    return {
-      items: demo,
-      settings: defaults,
-      live: false,
-      ordersAvailable: false,
-    };
+  if (!process.env.DATABASE_URL) return sampleCatalog;
+  try {
+    return await loadCatalog(admin);
+  } catch (error) {
+    if (admin) throw error;
+    const code = (error as { code?: string })?.code ?? "UNKNOWN";
+    console.error("VÉLISSE: no se pudo cargar el catálogo de Supabase", code);
+    return sampleCatalog;
+  }
+}
+
+async function loadCatalog(admin: boolean) {
   const ordersAvailable = await ordersEnabled();
   const sold = ordersAvailable
     ? "(select coalesce(sum(qty),0)::int from velisse.order_items i join velisse.orders o on o.id=i.booking join velisse.product_variants v on v.id=i.variant where v.product=p.id and o.status not in ('Pendiente','Cancelado'))"

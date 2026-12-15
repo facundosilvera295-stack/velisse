@@ -11,44 +11,53 @@ export async function POST(req: Request) {
   if (body.length > 65000) return fail("Solicitud demasiado larga");
   const a = JSON.parse(body),
     { action } = a;
-  if (!["order", "coupon"].includes(action)) {
-    const token = req.headers.get("authorization")?.split(" ")[1];
-    if (!token) return fail("Acceso restringido", 401);
-    const authUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-    if (!authUrl || !publishableKey)
-      return fail("Autenticación pendiente de configurar", 503);
-    const supa = createClient(authUrl, publishableKey, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
-    const {
-      data: { user },
-    } = await supa.auth.getUser(token);
-    if (
-      !user ||
-      !(
-        await db.query("select 1 from velisse.admin_users where id=$1", [
-          user.id,
-        ])
-      ).rowCount
-    )
-      return fail("Sin permisos", 403);
-    if (action === "list") {
-      const store = await load(true);
-      return Response.json({
-        ...store,
-        orders: store.ordersAvailable
-          ? (
-              await db.query(
-                `select o.*,c.details,(select json_agg(json_build_array(i.name,v.size,v.color,i.qty,i.price)) from velisse.order_items i join velisse.product_variants v on v.id=i.variant where booking=o.id) lines from velisse.orders o join velisse.customers c on c.id=o.customer order by created desc`,
-              )
-            ).rows
-          : [],
+  try {
+    if (!["order", "coupon"].includes(action)) {
+      const token = req.headers.get("authorization")?.split(" ")[1];
+      if (!token) return fail("Acceso restringido", 401);
+      const authUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+      const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+      if (!authUrl || !publishableKey)
+        return fail("Autenticación pendiente de configurar", 503);
+      const supa = createClient(authUrl, publishableKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
       });
+      const {
+        data: { user },
+      } = await supa.auth.getUser(token);
+      if (
+        !user ||
+        !(
+          await db.query("select 1 from velisse.admin_users where id=$1", [
+            user.id,
+          ])
+        ).rowCount
+      )
+        return fail("Sin permisos", 403);
+      if (action === "list") {
+        const store = await load(true);
+        return Response.json({
+          ...store,
+          orders: store.ordersAvailable
+            ? (
+                await db.query(
+                  `select o.*,c.details,(select json_agg(json_build_array(i.name,v.size,v.color,i.qty,i.price)) from velisse.order_items i join velisse.product_variants v on v.id=i.variant where booking=o.id) lines from velisse.orders o join velisse.customers c on c.id=o.customer order by created desc`,
+                )
+              ).rows
+            : [],
+        });
+      }
     }
-  }
-  if (["order", "status"].includes(action) && !(await ordersEnabled())) {
-    return fail("Los pedidos todavía no están habilitados.", 503);
+    if (["order", "status"].includes(action) && !(await ordersEnabled())) {
+      return fail("Los pedidos todavía no están habilitados.", 503);
+    }
+  } catch (error) {
+    const code = (error as { code?: string })?.code ?? "UNKNOWN";
+    console.error("VÉLISSE: administración no disponible", code);
+    return fail(
+      "La conexión del panel no está disponible en este momento.",
+      503,
+    );
   }
   const client = await db.connect(),
     q = (sql: string, params: any[] = []) => client.query(sql, params);
