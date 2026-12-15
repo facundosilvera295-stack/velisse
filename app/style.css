@@ -104,10 +104,7 @@ nav button.row {
   display: block;
   width: clamp(104px, 15vw, 176px);
   height: clamp(35px, 5vw, 52px);
-  padding: 4px 10px;
   object-fit: contain;
-  border-radius: 999px;
-  background: #fff3e8;
 }
 .nav-actions {
   margin-left: auto;
