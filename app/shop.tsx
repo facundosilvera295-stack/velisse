@@ -661,7 +661,6 @@ export default function Shop({
           {s.Instagram.startsWith("https://") && (
             <a href={s.Instagram}>Instagram</a>
           )}{" "}
-          {!offline && <a href="/admin">Administración</a>}
         </footer>
       </main>
       {valid && (
