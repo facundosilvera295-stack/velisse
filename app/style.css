@@ -101,7 +101,7 @@ nav button.row {
   padding: 4px 10px;
   object-fit: contain;
   border-radius: 999px;
-  background: #fff3e8ed;
+  background: #fff3e8;
 }
 .solid {
   background: #faf8f5;
@@ -880,7 +880,12 @@ a {
   mask-image: none;
 }
 .back:after {
-  background: linear-gradient(90deg, #321738af, transparent 75%);
+  background: linear-gradient(
+    90deg,
+    #321738af 0%,
+    #32173865 35%,
+    transparent 61%
+  );
 }
 
 .solid {
@@ -1067,15 +1072,16 @@ footer {
   }
   .back img,
   .back video {
-    height: 72%;
-    top: 8%;
+    height: min(72%, calc(100% - 74px));
+    top: max(74px, 8%);
     object-position: center;
   }
   .back:after {
     background: linear-gradient(
-      #30163042,
-      transparent 30%,
-      #2b153850 57%,
+      #30163026,
+      transparent 24%,
+      transparent 49%,
+      #2b153850 63%,
       #361b40e8
     );
   }
